@@ -184,6 +184,8 @@ public interface ProductRepository extends JpaRepository<Product, Long>,
     SELECT new com.example.furniture.inputDTO.response.ProductCardDto(
         p.id, 
         p.name, 
+        p.code,
+        p.description,
         p.price, 
         p.canceledPrice,
         COALESCE((SELECT AVG(r.stars) FROM Rating r WHERE r.product = p), 0.0),

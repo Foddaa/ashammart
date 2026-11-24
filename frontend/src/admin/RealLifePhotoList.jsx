@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import api from "@/api/axiosInstance";
 import Pagination from "@mui/material/Pagination";
+import { Link } from "react-router-dom";
+import { toast } from "react-toastify";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const ITEMS_PER_PAGE = 10;
@@ -11,15 +13,6 @@ const RealLifePhotoList = () => {
   const [deletingId, setDeletingId] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-
-  // --- Minimal Luxury Popup State ---
-  const [popup, setPopup] = useState({ open: false, message: "", type: "success" });
-
-  const showPopup = (message, type = "success") => {
-    setPopup({ open: true, message, type });
-    // Auto dismiss after 3.5 seconds
-    setTimeout(() => setPopup((prev) => ({ ...prev, open: false })), 3500);
-  };
 
   const fetchPhotos = async () => {
     try {
@@ -37,7 +30,7 @@ const RealLifePhotoList = () => {
       setTotalPages(Math.ceil(photoList.length / ITEMS_PER_PAGE) || 1);
     } catch (error) {
       console.error("Error fetching real-life photos:", error);
-      showPopup("Failed to load photos", "error");
+      toast.error("❌ Failed to load photos");
       setPhotos([]);
       setTotalPages(1);
     }
@@ -50,10 +43,10 @@ const RealLifePhotoList = () => {
       setDeletingId(id);
       await api.delete(`/api/admin/real-life-photos/${id}`);
       setPhotos((prev) => prev.filter((p) => p.id !== id));
-      showPopup("Photo deleted successfully", "success");
+      toast.success("🗑️ Photo deleted");
     } catch (error) {
       console.error("Error deleting photo:", error);
-      showPopup("Failed to delete photo", "error");
+      toast.error("❌ Failed to delete photo");
     } finally {
       setDeletingId(null);
     }
@@ -80,35 +73,6 @@ const RealLifePhotoList = () => {
   return (
     <div className="container mx-auto px-4 py-10" dir="ltr">
       
-      {/* Minimal Luxury Floating Popup */}
-      {popup.open && (
-        <div className="fixed top-8 left-1/2 -translate-x-1/2 z-50 bg-neutral-900 border border-neutral-700 shadow-2xl px-6 py-4 flex items-center justify-between gap-6 max-w-lg w-full animate-fade-in">
-          <div className="flex items-center gap-3">
-            {popup.type === "success" ? (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-            ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="15" y1="9" x2="9" y2="15"></line>
-                <line x1="9" y1="9" x2="15" y2="15"></line>
-              </svg>
-            )}
-            <span className="text-white text-sm tracking-wide font-light">{popup.message}</span>
-          </div>
-          <button 
-            onClick={() => setPopup({ ...popup, open: false })}
-            className="text-neutral-400 hover:text-white transition-colors"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
-        </div>
-      )}
-
       {/* Main Content */}
       <div className="bg-white border border-neutral-200 p-6 md:p-8">
         
@@ -118,7 +82,8 @@ const RealLifePhotoList = () => {
             Real-Life Product Photos
           </h2>
 
-          <div className="relative w-full md:w-72">
+          <div className="flex flex-col sm:flex-row gap-4">
+          <div className="relative w-full sm:w-72">
             <div className="absolute left-3 top-1/2 transform -translate-y-1/2">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-neutral-400">
                 <circle cx="11" cy="11" r="8"></circle>
@@ -132,6 +97,11 @@ const RealLifePhotoList = () => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
+          </div>
+          <Link to="/admin/realLifeImages/add" className="flex items-center justify-center gap-2 bg-neutral-900 px-5 py-2.5 text-sm tracking-wider text-white transition-colors hover:bg-neutral-800 whitespace-nowrap">
+            <span className="text-md leading-none font-light">+</span>
+            Add Real-Life Image
+          </Link>
           </div>
         </div>
 

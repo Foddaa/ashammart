@@ -23,7 +23,27 @@ const ProductList = () => {
       const data = res.data;
 
       // Safely handle the response structure
-      setProducts(Array.isArray(data.products) ? data.products : (Array.isArray(data) ? data : []));
+      const listedProducts = Array.isArray(data.products)
+        ? data.products
+        : (Array.isArray(data) ? data : []);
+      const productsWithDetails = await Promise.all(
+        listedProducts.map(async (product) => {
+          if (product.code != null && product.description != null) return product;
+          try {
+            const detail = await api.get(`/api/product/byId?id=${product.id}`);
+            return {
+              ...product,
+              code: product.code ?? detail.data?.code,
+              description: product.description ?? detail.data?.description,
+            };
+          } catch (error) {
+            console.error(`Failed to load code and description for product ${product.id}:`, error);
+            return product;
+          }
+        })
+      );
+
+      setProducts(productsWithDetails);
       setTotalPages(data.totalPages || 1);
     } catch (error) {
       console.error("Error fetching products:", error);
