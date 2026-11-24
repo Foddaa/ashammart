@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import api from "@/api/axiosInstance";
 import axios from "axios";
+import { ThemeToggle } from "@/components/HeaderComponents/ThemeToggle";
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export default function Sidebar({ selectedCategories, setSelectedCategories, onClose }) {
@@ -126,6 +127,11 @@ export default function Sidebar({ selectedCategories, setSelectedCategories, onC
             )}
           </>
         )}
+      </div>
+
+      <div className="flex items-center justify-between border-t border-neutral-200 px-5 py-3">
+        <span className="text-sm text-neutral-600">Theme</span>
+        <ThemeToggle />
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { addFavorite, removeFavorite, checkFavorite } from "@/services/favoriteS
 import { getAccessToken } from "@/api/axiosInstance";
 import { getProductImageUrl, PLACEHOLDER_IMAGE } from "@/utils/productDisplay";
 import { useBuyNow } from '@/context/BuyNowContext';
+import { toast } from "react-toastify";
 
 export default function ProductCard({ product, className = "" }) {
   const navigate = useNavigate();
@@ -56,16 +57,7 @@ export default function ProductCard({ product, className = "" }) {
     openBuyNow(product);
   };
 
-  const toggleFavorite = async (e) => {
-    e.stopPropagation();
-    if (isSaving) return;
-
-    if (!getAccessToken()) {
-      navigate("/login", { state: { from: `/product/${product.id}` } });
-      return;
-    }
-
-    const next = !isFavorite;
+  const saveFavorite = async (next) => {
     setIsFavorite(next);
     setIsSaving(true);
 
@@ -77,13 +69,30 @@ export default function ProductCard({ product, className = "" }) {
       }
     } catch (err) {
       setIsFavorite(!next);
-      if (err.response?.status === 401) {
-        navigate("/login", { state: { from: `/product/${product.id}` } });
+      const message = err.response?.data?.message || err.response?.data?.error || err.message || "";
+      if (next && message.toLowerCase().includes("already in favorites")) {
+        setIsFavorite(true);
+        toast.info("Already favorited");
+      } else {
+        toast.error("Failed to update favorite");
       }
       console.error("Failed to update favorite:", err);
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const toggleFavorite = async (e) => {
+    e.stopPropagation();
+    if (isSaving) return;
+    const next = !isFavorite;
+    if (!getAccessToken()) {
+      window.dispatchEvent(new CustomEvent("open-login-drawer", {
+        detail: { onSuccess: () => saveFavorite(true) },
+      }));
+      return;
+    }
+    await saveFavorite(next);
   };
 
   return (

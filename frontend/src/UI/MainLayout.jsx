@@ -6,6 +6,7 @@ import HeaderSection from "@/components/HeaderComponents/HeaderSection";
 import { CategorySidebarProvider } from "@/context/CategorySidebarContext";
 import { BuyNowProvider } from '@/context/BuyNowContext';
 import BuyNowDrawer from '@/components/shared/BuyNowDrawer';
+import LoginDrawer from '@/components/shared/LoginDrawer';
 
 export default function MainLayout() {
   const location = useLocation();
@@ -28,6 +29,7 @@ export default function MainLayout() {
         </main>
       </CategorySidebarProvider>
       <BuyNowDrawer />
+      <LoginDrawer />
     </BuyNowProvider>
   );
 }

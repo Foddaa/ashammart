@@ -310,13 +310,7 @@ const handleAddToCart = () => {
   };
 
   // ---- Favorite toggle ----
-  const handleToggleFavorite = async () => {
-    if (!contextToken) {
-      navigate("/login", { state: { from: `/product/${product.id}` } });
-      return;
-    }
-    if (!product || isFavoriteSaving) return;
-    const next = !isFavorite;
+  const saveFavorite = async (next) => {
     setIsFavorite(next);
     setIsFavoriteSaving(true);
     try {
@@ -329,8 +323,10 @@ const handleAddToCart = () => {
       }
     } catch (err) {
       setIsFavorite(!next);
-      if (err.response?.status === 401) {
-        navigate("/login", { state: { from: `/product/${product.id}` } });
+      const message = err.response?.data?.message || err.response?.data?.error || err.message || "";
+      if (next && message.toLowerCase().includes("already in favorites")) {
+        setIsFavorite(true);
+        toast.info("Already favorited");
       } else {
         toast.error("Failed to update favorites");
       }
@@ -338,6 +334,18 @@ const handleAddToCart = () => {
     } finally {
       setIsFavoriteSaving(false);
     }
+  };
+
+  const handleToggleFavorite = async () => {
+    if (!product || isFavoriteSaving) return;
+    const next = !isFavorite;
+    if (!contextToken) {
+      window.dispatchEvent(new CustomEvent("open-login-drawer", {
+        detail: { onSuccess: () => saveFavorite(true) },
+      }));
+      return;
+    }
+    await saveFavorite(next);
   };
 
   // Loading skeleton

@@ -4,7 +4,6 @@ import SearchOverlay from './SearchOverlay';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { UserContext } from "@/context/AuthContext";
 import { getCartItemCount } from "@/components/shared/cartService";
-import { ThemeToggle } from "./ThemeToggle";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -212,7 +211,6 @@ export default function HeaderSection() {
               </svg>
             </Link>
           </div>
-          <ThemeToggle />
           {/* 4. Cart Widget (Native Icon) */}
           <div className="relative">
             <button

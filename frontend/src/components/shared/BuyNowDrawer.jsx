@@ -189,7 +189,7 @@ export default function BuyNowDrawer() {
         onClick={closeBuyNow}
       />
       {/* Drawer */}
-      <div className="relative w-full max-w-lg bg-white rounded-t-2xl shadow-2xl pointer-events-auto transform transition-transform duration-300 ease-out translate-y-0">
+      <div className="drawer-slide-up relative w-full max-w-lg bg-white rounded-t-2xl shadow-2xl pointer-events-auto">
         <div className="p-6">
           {/* Handle bar */}
           <div className="flex justify-center mb-4">
