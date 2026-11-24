@@ -2,12 +2,46 @@ import { useBuyNow } from '@/context/BuyNowContext';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { getProductImageUrl } from '@/utils/productDisplay';
+import { getProductImageUrl, PLACEHOLDER_IMAGE } from '@/utils/productDisplay';
+import api from '@/api/axiosInstance';
+
+const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const toFullUrl = (url) =>
+  !url ? PLACEHOLDER_IMAGE : url.startsWith("http") ? url : `${BASE_URL}/api${url}`;
 import QuantityControls from '@/components/ProductDetails/QuantityControls';
 
 export default function BuyNowDrawer() {
+  // buyNowProduct is the slim card data (id, name, price, imageUrl, colors).
+  // Variants / images / freeDelivery are not on the card, so fetch the full product.
   const { buyNowProduct, isDrawerOpen, closeBuyNow } = useBuyNow();
+  const [product, setProduct] = useState(null);
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    setProduct(null);
+    if (!isDrawerOpen || !buyNowProduct?.id) return;
+
+    // Already a full product (e.g. opened from a page that has variants)
+    if (Array.isArray(buyNowProduct.variants)) {
+      setProduct(buyNowProduct);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    api.get(`/api/product/byId?id=${buyNowProduct.id}`)
+      .then(({ data }) => { if (!cancelled) setProduct(data); })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error("Failed to load product for Buy Now:", err);
+        toast.error("Failed to load product details");
+        closeBuyNow();
+      })
+      .finally(() => { if (!cancelled) setLoading(false); });
+
+    return () => { cancelled = true; };
+  }, [buyNowProduct, isDrawerOpen]);
   const [selectedColorId, setSelectedColorId] = useState(null);
   const [selectedSizeId, setSelectedSizeId] = useState(null);
   const [selectedVariant, setSelectedVariant] = useState(null);
@@ -15,10 +49,10 @@ export default function BuyNowDrawer() {
 
   // Reset selection when product changes
   useEffect(() => {
-    if (buyNowProduct) {
-      if (buyNowProduct.variants && buyNowProduct.variants.length > 0) {
-        const inStock = buyNowProduct.variants.find(v => v.quantity > 0 && v.status === 'AVAILABLE');
-        const defaultVariant = inStock || buyNowProduct.variants[0];
+    if (product) {
+      if (product.variants && product.variants.length > 0) {
+        const inStock = product.variants.find(v => v.quantity > 0 && v.status === 'AVAILABLE');
+        const defaultVariant = inStock || product.variants[0];
         setSelectedColorId(defaultVariant.colorId);
         setSelectedSizeId(defaultVariant.sizeId);
         setSelectedVariant(defaultVariant);
@@ -29,16 +63,16 @@ export default function BuyNowDrawer() {
       }
       setQuantity(1);
     }
-  }, [buyNowProduct]);
+  }, [product]);
 
-  const availableColors = buyNowProduct?.variants
-    ? buyNowProduct.variants
+  const availableColors = product?.variants
+    ? product.variants
         .filter((v, i, self) => self.findIndex(t => t.colorId === v.colorId) === i)
         .map(v => ({ id: v.colorId, name: v.colorName, hex: v.colorHex }))
     : [];
 
-  const availableSizes = buyNowProduct?.variants
-    ? buyNowProduct.variants
+  const availableSizes = product?.variants
+    ? product.variants
         .filter((v, i, self) => self.findIndex(t => t.sizeId === v.sizeId) === i)
         .map(v => ({ id: v.sizeId, name: v.sizeName }))
     : [];
@@ -46,11 +80,11 @@ export default function BuyNowDrawer() {
   const handleColorSelect = (colorId) => {
     setSelectedColorId(colorId);
     if (selectedSizeId !== null) {
-      const stillAvailable = buyNowProduct.variants.some(
+      const stillAvailable = product.variants.some(
         v => v.colorId === colorId && v.sizeId === selectedSizeId
       );
       if (!stillAvailable) {
-        const firstAvailable = buyNowProduct.variants.find(v => v.colorId === colorId);
+        const firstAvailable = product.variants.find(v => v.colorId === colorId);
         setSelectedSizeId(firstAvailable ? firstAvailable.sizeId : null);
       }
     }
@@ -59,11 +93,11 @@ export default function BuyNowDrawer() {
   const handleSizeSelect = (sizeId) => {
     setSelectedSizeId(sizeId);
     if (selectedColorId !== null) {
-      const stillAvailable = buyNowProduct.variants.some(
+      const stillAvailable = product.variants.some(
         v => v.sizeId === sizeId && v.colorId === selectedColorId
       );
       if (!stillAvailable) {
-        const firstAvailable = buyNowProduct.variants.find(v => v.sizeId === sizeId);
+        const firstAvailable = product.variants.find(v => v.sizeId === sizeId);
         setSelectedColorId(firstAvailable ? firstAvailable.colorId : null);
       }
     }
@@ -71,27 +105,27 @@ export default function BuyNowDrawer() {
 
   // Update variant when selection changes
   useEffect(() => {
-    if (!buyNowProduct?.variants) return;
+    if (!product?.variants) return;
     if (selectedColorId !== null && selectedSizeId !== null) {
-      const match = buyNowProduct.variants.find(
+      const match = product.variants.find(
         v => v.colorId === selectedColorId && v.sizeId === selectedSizeId
       );
       setSelectedVariant(match || null);
     } else {
       setSelectedVariant(null);
     }
-  }, [selectedColorId, selectedSizeId, buyNowProduct]);
+  }, [selectedColorId, selectedSizeId, product]);
 
   const handleProceed = () => {
-    if (!selectedVariant && buyNowProduct.variants?.length > 0) {
+    if (!selectedVariant && product.variants?.length > 0) {
       toast.warning("Please select a color and size combination.");
       return;
     }
     // If no variants, treat product as the "variant"
     const variant = selectedVariant || { 
-      id: buyNowProduct.id, 
-      price: buyNowProduct.price, 
-      canceledPrice: buyNowProduct.canceledPrice, 
+      id: product.id, 
+      price: product.price, 
+      canceledPrice: product.canceledPrice, 
       quantity: 999, 
       colorName: null, 
       sizeName: null 
@@ -103,14 +137,15 @@ export default function BuyNowDrawer() {
 
     const orderItem = {
       variantId: variant.id,
-      productId: buyNowProduct.id,
-      name: buyNowProduct.name,
-      price: variant.price ?? buyNowProduct.price,
-      canceledPrice: variant.canceledPrice ?? buyNowProduct.canceledPrice,
-      images: buyNowProduct.images,
+      sku: variant.sku,
+      productId: product.id,
+      name: product.name,
+      price: variant.price ?? product.price,
+      canceledPrice: variant.canceledPrice ?? product.canceledPrice,
+      images: product.images,
       quantity: quantity,
       comment: "",
-      freeDelivery: buyNowProduct.freeDelivery,
+      freeDelivery: product.freeDelivery,
       color: variant.colorName,
       size: variant.sizeName,
     };
@@ -120,7 +155,7 @@ export default function BuyNowDrawer() {
       state: {
         buyNow: true,
         directProduct: orderItem,
-        subtotal: (variant.price ?? buyNowProduct.price) * quantity,
+        subtotal: (variant.price ?? product.price) * quantity,
         quantity: quantity,
         comment: "",
       },
@@ -129,9 +164,22 @@ export default function BuyNowDrawer() {
 
   if (!isDrawerOpen || !buyNowProduct) return null;
 
-  const effectivePrice = selectedVariant?.price ?? buyNowProduct.price;
+  const ready = !!product && !loading;
+  const effectivePrice = selectedVariant?.price ?? product?.price ?? buyNowProduct.price;
   const stock = selectedVariant?.quantity ?? 999;
   const isInStock = stock > 0 && (selectedVariant?.status === 'AVAILABLE' || !selectedVariant);
+
+  // Preview image: image of the selected color if there is one, else the product's first image,
+  // else the card's image while the full product is loading
+  const images = product?.images ?? [];
+  const colorImage = selectedColorId != null
+    ? images.find((img) => img.color?.id === selectedColorId)
+    : null;
+  const previewUrl = colorImage || images[0]
+    ? toFullUrl((colorImage || images[0]).url)
+    : buyNowProduct.imageUrl
+      ? toFullUrl(buyNowProduct.imageUrl)
+      : getProductImageUrl(product);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center pointer-events-none">
@@ -151,9 +199,10 @@ export default function BuyNowDrawer() {
           {/* Product preview */}
           <div className="flex items-center gap-4 mb-6 border-b border-neutral-100 pb-4">
             <img
-              src={getProductImageUrl(buyNowProduct)}
+              src={previewUrl}
               alt={buyNowProduct.name}
               className="w-20 h-20 object-cover rounded border border-neutral-200"
+              onError={(e) => { e.target.onerror = null; e.target.src = PLACEHOLDER_IMAGE; }}
             />
             <div>
               <h3 className="text-base font-normal tracking-wide text-neutral-900">
@@ -165,7 +214,12 @@ export default function BuyNowDrawer() {
             </div>
           </div>
 
-          {/* Color selector */}
+          {!ready ? (
+            <div className="py-10 text-center text-sm text-neutral-400 tracking-wider">
+              Loading options…
+            </div>
+          ) : (
+          <>
           {/* Color selector (matching product detail style) */}
 {availableColors.length > 0 && (
   <div className="flex flex-col gap-2 mb-4">
@@ -206,7 +260,7 @@ export default function BuyNowDrawer() {
               </div>
               <div className="flex flex-wrap gap-2">
                 {availableSizes.map((s) => {
-                  const isAvailable = buyNowProduct.variants.some(
+                  const isAvailable = product.variants.some(
                     v => v.sizeId === s.id && v.colorId === selectedColorId && v.quantity > 0
                   );
                   const isSelected = selectedSizeId === s.id;
@@ -259,6 +313,8 @@ export default function BuyNowDrawer() {
           >
             Proceed to Checkout
           </button>
+          </>
+          )}
         </div>
       </div>
     </div>
