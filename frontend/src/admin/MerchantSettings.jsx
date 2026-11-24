@@ -23,6 +23,13 @@ const SECTIONS = [
     ],
   },
   {
+    title: "Payment Details",
+    fields: [
+      { key: "merchant_instapay_number", label: "Instapay Number", type: "tel", placeholder: "01152433581" },
+      { key: "merchant_wallet_number", label: "Mobile Wallet Number", type: "tel", placeholder: "01118899959" },
+    ],
+  },
+  {
     title: "Location",
     fields: [
       { key: "merchant_address", label: "Address", type: "text", wide: true },

@@ -1,9 +1,16 @@
 import { motion, AnimatePresence } from "framer-motion";
+import useMerchantConfig from "@/hooks/useMerchantConfig";
+
+const PAYMENT_CONFIG_KEYS = {
+  instapayNumber: "merchant_instapay_number",
+  walletNumber: "merchant_wallet_number",
+};
 
 const PaymentMethod = ({ payment, setPayment }) => {
+  const { config } = useMerchantConfig(PAYMENT_CONFIG_KEYS);
   const getPaymentNumber = () => {
-    if (payment === "INSTAPAY") return "01152433581";
-    if (payment === "VODAFONE_CASH") return "01118899959";
+    if (payment === "INSTAPAY") return config.instapayNumber || "not defined";
+    if (payment === "VODAFONE_CASH") return config.walletNumber || "not defined";
     return null;
   };
 

@@ -1,48 +1,48 @@
 import React from "react";
+import useMerchantConfig from "@/hooks/useMerchantConfig";
 
-const PAYMENT_METHODS = [
-  {
-    id: "cod",
-    name: "Cash on Delivery",
-    tagline: "Pay when it arrives",
-    description:
-      "Pay in cash to the courier when your order is delivered to your door. Available across all governorates we ship to — no extra fees.",
-    details: [
-      { label: "Availability", value: "All Egypt" },
-      { label: "Extra Fees", value: "None" },
-      { label: "Payment Time", value: "On delivery" },
-    ],
-    contact: null,
-  },
-  {
-    id: "instapay",
-    name: "Instapay",
-    tagline: "Instant bank transfer",
-    description:
-      "Send the total via Instapay from any Egyptian bank app. Use the number below, then send us a screenshot of the transfer to confirm your order faster.",
-    details: [
-      { label: "Payment Number", value: "01152433581" },
-      { label: "Confirm With", value: "Transfer screenshot" },
-      { label: "Processing", value: "Same day" },
-    ],
-    contact: "01152433581",
-  },
-  {
-    id: "vodafone-cash",
-    name: "Vodafone Cash",
-    tagline: "Mobile wallet transfer",
-    description:
-      "Send the total to our Vodafone Cash wallet, then share the confirmation screenshot with our team. Quick and works from any phone.",
-    details: [
-      { label: "Payment Number", value: "01118899959" },
-      { label: "Confirm With", value: "Transfer screenshot" },
-      { label: "Processing", value: "Same day" },
-    ],
-    contact: "01118899959",
-  },
-];
+const PAYMENT_CONFIG_KEYS = {
+  instapayNumber: "merchant_instapay_number",
+  walletNumber: "merchant_wallet_number",
+};
 
 export default function AvailablePaymentMethods() {
+  const { config } = useMerchantConfig(PAYMENT_CONFIG_KEYS);
+  const paymentMethods = [
+    {
+      id: "cod",
+      name: "Cash on Delivery",
+      tagline: "Pay when it arrives",
+      description: "Pay in cash to the courier when your order is delivered to your door. Available across all governorates we ship to — no extra fees.",
+      details: [
+        { label: "Availability", value: "All Egypt" },
+        { label: "Extra Fees", value: "None" },
+        { label: "Payment Time", value: "On delivery" },
+      ],
+    },
+    {
+      id: "instapay",
+      name: "Instapay",
+      tagline: "Instant bank transfer",
+      description: "Send the total via Instapay from any Egyptian bank app. Use the number below, then send us a screenshot of the transfer to confirm your order faster.",
+      details: [
+        { label: "Payment Number", value: config.instapayNumber || "01152433581" },
+        { label: "Confirm With", value: "Transfer screenshot" },
+        { label: "Processing", value: "Same day" },
+      ],
+    },
+    {
+      id: "vodafone-cash",
+      name: "Vodafone Cash",
+      tagline: "Mobile wallet transfer",
+      description: "Send the total to our Vodafone Cash wallet, then share the confirmation screenshot with our team. Quick and works from any phone.",
+      details: [
+        { label: "Payment Number", value: config.walletNumber || "01118899959" },
+        { label: "Confirm With", value: "Transfer screenshot" },
+        { label: "Processing", value: "Same day" },
+      ],
+    },
+  ];
   return (
     <div className="w-full min-h-screen bg-white text-neutral-800" dir="ltr">
       <div className="max-w-4xl mx-auto px-4 py-10 md:py-16 space-y-16">
@@ -99,7 +99,7 @@ export default function AvailablePaymentMethods() {
           </h2>
 
           <div className="space-y-4">
-            {PAYMENT_METHODS.map((method, index) => (
+            {paymentMethods.map((method, index) => (
               <div
                 key={method.id}
                 className="border border-neutral-200 p-6 md:p-8"

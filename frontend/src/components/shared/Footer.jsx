@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import useMerchantConfig from "@/hooks/useMerchantConfig";
+import { SiApplepay, SiMastercard, SiPaypal, SiVisa } from "react-icons/si";
 
 // --- SVG Icons ---
 const FacebookIcon = () => (
@@ -239,11 +240,11 @@ const Footer = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row justify-between items-center gap-4">
           <div className="flex items-center gap-4 text-sm text-neutral-500">
             <span>We accept</span>
-            <div className="flex gap-2">
-              <span className="px-2 py-1 border border-neutral-300 text-xs">Visa</span>
-              <span className="px-2 py-1 border border-neutral-300 text-xs">Mastercard</span>
-              <span className="px-2 py-1 border border-neutral-300 text-xs">PayPal</span>
-              <span className="px-2 py-1 border border-neutral-300 text-xs">Apple Pay</span>
+            <div className="flex items-center gap-3" aria-label="Accepted payment methods">
+              <SiVisa aria-label="Visa" title="Visa" className="h-6 w-10 text-[#1a1f71]" />
+              <SiMastercard aria-label="Mastercard" title="Mastercard" className="h-6 w-8 text-[#eb001b]" />
+              <SiPaypal aria-label="PayPal" title="PayPal" className="h-5 w-8 text-[#003087]" />
+              <SiApplepay aria-label="Apple Pay" title="Apple Pay" className="h-6 w-10 text-neutral-900" />
             </div>
           </div>
           <div className="flex items-center gap-4 text-xs text-neutral-400">

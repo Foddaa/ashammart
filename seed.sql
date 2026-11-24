@@ -25,6 +25,8 @@ VALUES
     ('merchant_brand_name', 'OTP'),
     ('merchant_contact_phone_1', '+20 111 889 9959'),
     ('merchant_contact_phone_2', '+20 115 888 0605'),
+    ('merchant_wallet_number', '+20 115 243 3581'),
+    ('merchant_instapay_number', '+20 115 243 3581'),
     ('merchant_facebook_url', ''),
     ('merchant_instagram_url', ''),
     ('merchant_twitter_url', ''),
