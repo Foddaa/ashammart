@@ -3,7 +3,7 @@ import "swiper/css/autoplay";
 import "swiper/css/navigation";
 import { useEffect, useState, useRef, useContext, useMemo } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast } from "@/utils/popupAlerts";
 import Rating from "@mui/material/Rating";
 import { UserContext } from "@/context/AuthContext";
 import ImageGallery from "@/components/ProductDetails/ImageGallery";

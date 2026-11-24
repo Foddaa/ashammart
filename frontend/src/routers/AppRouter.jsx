@@ -1,12 +1,11 @@
 import { useEffect, useContext } from "react";
 import { RouterProvider, createBrowserRouter, useNavigate } from "react-router-dom";
-import { ToastContainer } from "react-toastify";
 import { Suspense } from "react";
 
 import { UserContext } from "@/context/AuthContext";
 import SkeletonLoader from "@/components/skeletonLoading/SkeletonLoader";
 import ScrollToTop from "@/components/ScrollToTop";
-import "react-toastify/dist/ReactToastify.css";
+import GlobalPopup from "@/components/shared/GlobalPopup";
 import {
   Home, Shop, Cart, Checkout, ProductDetails
 } from "@components/lazyload/index";
@@ -143,15 +142,7 @@ export default function AppRouter() {
   return (
     <Suspense fallback={<SkeletonLoader />}>
       <RouterProvider router={router} />
-      <ToastContainer
-        className="custom-toast-container"
-        position="top-right"
-        autoClose={3000}
-        hideProgressBar
-        closeOnClick
-        pauseOnHover
-        draggable
-      />
+      <GlobalPopup />
     </Suspense>
   );
 }

@@ -4,7 +4,7 @@ import { addFavorite, removeFavorite, checkFavorite } from "@/services/favoriteS
 import { getAccessToken } from "@/api/axiosInstance";
 import { getProductImageUrl, PLACEHOLDER_IMAGE } from "@/utils/productDisplay";
 import { useBuyNow } from '@/context/BuyNowContext';
-import { toast } from "react-toastify";
+import { toast } from "@/utils/popupAlerts";
 
 export default function ProductCard({ product, className = "" }) {
   const navigate = useNavigate();
@@ -64,9 +64,14 @@ export default function ProductCard({ product, className = "" }) {
     try {
       if (next) {
         await addFavorite(product.id);
+        toast.success("Added to favorites");
       } else {
         await removeFavorite(product.id);
+        toast.success("Removed from favorites");
       }
+      window.dispatchEvent(new CustomEvent("favorites-updated", {
+        detail: { productId: product.id, isFavorite: next },
+      }));
     } catch (err) {
       setIsFavorite(!next);
       const message = err.response?.data?.message || err.response?.data?.error || err.message || "";

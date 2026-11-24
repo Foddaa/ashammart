@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "@/api/axiosInstance";
-import { toast, ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "@/utils/popupAlerts";
 import { useNavigate } from "react-router-dom";
 import { invalidateMerchantConfig } from "@/hooks/useMerchantConfig";
 
@@ -309,17 +308,6 @@ const MerchantSettings = () => {
         )}
       </form>
 
-      <ToastContainer
-        position="top-center"
-        autoClose={4000}
-        hideProgressBar={false}
-        newestOnTop
-        closeOnClick
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-        theme="light"
-      />
     </div>
   );
 };

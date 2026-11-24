@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { updateCartItemQuantity, removeFromCart } from "@/components/shared/cartService";
-import { toast } from "react-toastify";
+import { toast } from "@/utils/popupAlerts";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 

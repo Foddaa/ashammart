@@ -1,5 +1,5 @@
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import { toast } from 'react-toastify';
+import { toast } from "@/utils/popupAlerts";
 import { useLocation } from "react-router-dom";
 
 export default function AddToCartButtons({ handleAddToCart, className }) {

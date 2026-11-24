@@ -1,5 +1,5 @@
 // src/utils/addToCartHelper.js
-import { toast } from "react-toastify";
+import { toast } from "@/utils/popupAlerts";
 
 export const handleAddToCartHelper = async ({
   product,

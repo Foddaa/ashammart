@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import api from "@/api/axiosInstance";
-import { toast, ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "@/utils/popupAlerts";
 import { useNavigate } from "react-router-dom";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -271,17 +270,6 @@ const AddRealLifePhoto = () => {
         )}
       </div>
 
-      <ToastContainer
-        position="top-center"
-        autoClose={4000}
-        hideProgressBar={false}
-        newestOnTop
-        closeOnClick
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-        theme="light"
-      />
     </div>
   );
 };

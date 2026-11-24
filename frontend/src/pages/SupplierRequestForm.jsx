@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import axios from "axios";
-import { toast, ToastContainer } from "react-toastify";
-import 'react-toastify/dist/ReactToastify.css';
+import { toast } from "@/utils/popupAlerts";
 import { useNavigate } from "react-router-dom";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ;
@@ -113,7 +112,6 @@ const SupplierRequestForm = () => {
           {loading ? "جاري الإرسال..." : "إرسال الطلب"}
         </button>
       </form>
-      <ToastContainer />
     </div>
   );
 };

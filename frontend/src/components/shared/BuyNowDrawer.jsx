@@ -1,7 +1,7 @@
 import { useBuyNow } from '@/context/BuyNowContext';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
+import { toast } from "@/utils/popupAlerts";
 import { getProductImageUrl, PLACEHOLDER_IMAGE } from '@/utils/productDisplay';
 import api from '@/api/axiosInstance';
 

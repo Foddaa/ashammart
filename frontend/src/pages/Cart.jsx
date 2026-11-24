@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import CartItems from "@/components/CartComponents/CartItems";
 import { useLocation, useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast } from "@/utils/popupAlerts";
 import { getCart, saveCart } from "@/components/shared/cartService";
 import api from "@/api/axiosInstance";
 

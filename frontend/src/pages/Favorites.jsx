@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import ProductCard from "@/components/shared/ProductCard";
 import api from "@/api/axiosInstance";
-import { removeFavorite } from "@/services/favoriteService";
 
 const LIMIT = 10;
 
@@ -12,7 +11,6 @@ export default function Favorites() {
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [removingId, setRemovingId] = useState(null);
 
   const fetchFavorites = useCallback(async (pageNum) => {
     setIsLoading(true);
@@ -36,22 +34,11 @@ export default function Favorites() {
     fetchFavorites(1);
   }, [fetchFavorites]);
 
-  const handleRemove = async (id) => {
-    if (removingId) return; // guard against double-clicks
-    setRemovingId(id);
-
-    const prevFavorites = favorites;
-    setFavorites((prev) => prev.filter((item) => item.id !== id)); // optimistic
-
-    try {
-      await removeFavorite(id);
-    } catch (err) {
-      console.error("Failed to remove favorite:", err);
-      setFavorites(prevFavorites); // rollback
-    } finally {
-      setRemovingId(null);
-    }
-  };
+  useEffect(() => {
+    const reloadAfterFavoriteChange = () => fetchFavorites(1);
+    window.addEventListener("favorites-updated", reloadAfterFavoriteChange);
+    return () => window.removeEventListener("favorites-updated", reloadAfterFavoriteChange);
+  }, [fetchFavorites]);
 
   const goToPage = (nextPage) => {
     if (nextPage < 1 || nextPage > totalPages) return;
@@ -122,7 +109,7 @@ export default function Favorites() {
             {/* Favorites Grid with Remove Buttons */}
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
               {favorites.map((item) => (
-                  <ProductCard product={item} className="h-full" />
+                  <ProductCard key={item.id} product={item} className="h-full" />
               ))}
             </div>
 

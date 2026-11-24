@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import api from "@/api/axiosInstance";
 import Pagination from "@mui/material/Pagination";
 import { Link } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast } from "@/utils/popupAlerts";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const ITEMS_PER_PAGE = 10;

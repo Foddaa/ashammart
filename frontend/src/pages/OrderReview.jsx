@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast } from "@/utils/popupAlerts";
 import api from "@/api/axiosInstance"; // ✅ centralized API client
 import { UserContext } from "@/context/AuthContext";
 import PaymentMethod from "./PaymentMethod";

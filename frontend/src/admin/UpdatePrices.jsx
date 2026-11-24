@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from "react";
 import api from "@/api/axiosInstance";
-import { toast, ToastContainer } from "react-toastify";
+import { toast } from "@/utils/popupAlerts";
 import { useNavigate } from "react-router-dom";
-import "react-toastify/dist/ReactToastify.css";
 import FilterDropdown from "@/components/shared/FilterDropdown";
 
 const UpdatePrices = () => {
@@ -301,17 +300,6 @@ const UpdatePrices = () => {
         </div>
       </div>
 
-      <ToastContainer
-        position="top-center"
-        autoClose={4000}
-        hideProgressBar={false}
-        newestOnTop
-        closeOnClick
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-        theme="light"
-      />
     </div>
   );
 };

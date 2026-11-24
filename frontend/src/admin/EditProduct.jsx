@@ -1,8 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import api from "@/api/axiosInstance";
 import { useParams, useNavigate } from "react-router-dom";
-import { toast, ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "@/utils/popupAlerts";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import FilterDropdown from "@/components/shared/FilterDropdown";
 
@@ -670,7 +669,6 @@ const EditProduct = () => {
         </div>
       )}
 
-      <ToastContainer position="top-center" autoClose={4000} hideProgressBar={false} newestOnTop closeOnClick pauseOnFocusLoss draggable pauseOnHover theme="light" />
     </div>
   );
 };

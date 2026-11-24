@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import api from "@/api/axiosInstance";           // ✅ your configured instance
-import { toast, ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "@/utils/popupAlerts";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -461,17 +460,6 @@ const UpdateImages = () => {
         )}
       </section>
 
-      <ToastContainer
-        position="top-center"
-        autoClose={4000}
-        hideProgressBar={false}
-        newestOnTop
-        closeOnClick
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-        theme="light"
-      />
     </div>
   );
 };

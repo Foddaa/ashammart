@@ -1,11 +1,9 @@
-import { useState, useContext } from "react";
+import { useState, useContext, useEffect } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast } from "@/utils/popupAlerts";
 import Rating from "@mui/material/Rating";
 import { UserContext } from "@/context/AuthContext";
 import api from "@/api/axiosInstance"; // ✅ centralized API client
-
-const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export default function AddReviewPage() {
   const { Token } = useContext(UserContext);
@@ -22,6 +20,24 @@ export default function AddReviewPage() {
   const [comment, setComment] = useState("");
   const [stars, setStars] = useState(0);
   const [images, setImages] = useState([]);
+
+  useEffect(() => {
+    if (!Token) return;
+    let cancelled = false;
+
+    api.get("/api/client/getProfile")
+      .then(({ data: profile }) => {
+        if (cancelled) return;
+        setName((current) => current || profile.name || "");
+        setPhone((current) => current || profile.phone || "");
+        setEmail((current) => current || profile.email || "");
+      })
+      .catch((error) => {
+        console.error("Failed to load customer details for review:", error);
+      });
+
+    return () => { cancelled = true; };
+  }, [Token]);
 
 
   const handleImageChange = (e) => {
