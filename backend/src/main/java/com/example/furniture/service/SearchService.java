@@ -76,9 +76,13 @@ public class SearchService{
     }
 
     private ProductSuggestionDTO toDto(Product p) {
+        String imageUrl = p.getImages() == null || p.getImages().isEmpty()
+                ? null
+                : p.getImages().get(0).getUrl();
+
         return new ProductSuggestionDTO(
                 String.valueOf(p.getId()),
-                p.getImages().get(0).getUrl(),
+                imageUrl,
                 p.getName(),
                 p.getPrice()
         );
