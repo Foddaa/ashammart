@@ -4,6 +4,8 @@ import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "@/utils/popupAlerts";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import FilterDropdown from "@/components/shared/FilterDropdown";
+import { classifySizeType, SizeTypeSelector } from "@/components/shared/SizePicker";
+import VariantColorGroups from "@/components/shared/VariantColorGroups";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -18,10 +20,12 @@ const Swatch = ({ hex }) =>
 
 const colorOptionContent = (c) => (
   <span className="flex items-center gap-2">
-    <Swatch hex={c.hex} />
+    <Swatch hex={c.hexCode || c.hex} />
     <span className="truncate">{c.name}</span>
   </span>
 );
+
+const newColorGroupKey = () => `color-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 const EditProduct = () => {
   const { id } = useParams();
@@ -32,6 +36,7 @@ const EditProduct = () => {
   const [suppliers, setSuppliers] = useState([]);
   const [colors, setColors] = useState([]);
   const [sizes, setSizes] = useState([]);
+  const [productSizeType, setProductSizeType] = useState("Letter");
 
   const [formData, setFormData] = useState({
     name: "",
@@ -105,19 +110,29 @@ const EditProduct = () => {
         setImages(existingImages);
 
         if (product.variants && product.variants.length > 0) {
-          setVariants(
-            product.variants.map((v) => ({
+          const firstExistingSize = product.variants.find((variant) => variant.sizeName)?.sizeName;
+          if (firstExistingSize) setProductSizeType(classifySizeType(firstExistingSize));
+          const mappedVariants = product.variants.map((v) => ({
               id: v.id,
+              colorGroupKey: v.colorId ? `color-${v.colorId}` : `variant-${v.id || newColorGroupKey()}`,
               colorId: v.colorId ? String(v.colorId) : "",
               sizeId: v.sizeId ? String(v.sizeId) : "",
               price: v.price !== null ? v.price : "",
               canceledPrice: v.canceledPrice !== null ? v.canceledPrice : "",
               quantity: v.quantity,
-            }))
-          );
+            }));
+          const priceByColor = new Map();
+          const normalizedVariants = mappedVariants.map((variant) => {
+            const colorKey = variant.colorId || "__unassigned__";
+            if (!priceByColor.has(colorKey)) {
+              priceByColor.set(colorKey, { price: variant.price, canceledPrice: variant.canceledPrice });
+            }
+            return { ...variant, ...priceByColor.get(colorKey) };
+          });
+          setVariants(normalizedVariants);
         } else {
           setVariants([
-            { colorId: "", sizeId: "", price: "", canceledPrice: "", quantity: 1 },
+            { colorGroupKey: newColorGroupKey(), colorId: "", sizeId: "", price: "", canceledPrice: "", quantity: 1 },
           ]);
         }
       } catch (err) {
@@ -147,20 +162,6 @@ const EditProduct = () => {
   const supplierOptions = [
     { value: "", label: "Select supplier" },
     ...suppliers.map((s) => ({ value: String(s.code), label: s.name })),
-  ];
-
-  const colorOptions = [
-    { value: "", label: "None" },
-    ...colors.map((c) => ({
-      value: String(c.id),
-      label: c.name,
-      content: colorOptionContent(c),
-    })),
-  ];
-
-  const sizeOptions = [
-    { value: "", label: "None" },
-    ...sizes.map((s) => ({ value: String(s.id), label: s.name })),
   ];
 
   // --- Sync images with used colors ---
@@ -210,25 +211,82 @@ const EditProduct = () => {
     }));
   };
 
-  const addVariant = () => {
-    setVariants([
-      ...variants,
-      { colorId: "", sizeId: "", price: "", canceledPrice: "", quantity: 1 },
-    ]);
+  const addColorGroup = () => {
+    setVariants((current) => [...current, { colorGroupKey: newColorGroupKey(), colorId: "", sizeId: "", price: "", canceledPrice: "", quantity: 1 }]);
+  };
+
+  const addSizeToColor = (indexes) => {
+    const colorVariant = variants[indexes[0]];
+    setVariants((current) => [...current, {
+      colorId: colorVariant.colorId,
+      colorGroupKey: colorVariant.colorGroupKey,
+      sizeId: "",
+      price: colorVariant.price,
+      canceledPrice: colorVariant.canceledPrice,
+      quantity: 1,
+    }]);
   };
 
   const removeVariant = (index) => {
     if (variants.length <= 1) {
-      toast.warning("You need at least one variant");
+      toast.warning("You need at least one color and size");
       return;
     }
-    setVariants(variants.filter((_, i) => i !== index));
+    setVariants((current) => current.filter((_, i) => i !== index));
   };
 
   const updateVariant = (index, field, value) => {
-    const updated = [...variants];
-    updated[index][field] = value;
-    setVariants(updated);
+    setVariants((current) => current.map((variant, i) => i === index ? { ...variant, [field]: value } : variant));
+  };
+
+  const updateColorGroup = (indexes, field, value) => {
+    setVariants((current) => {
+      const existingColorVariant = field === "colorId"
+        ? current.find((variant, index) => !indexes.includes(index) && String(variant.colorId) === String(value) && value !== "")
+        : null;
+      return current.map((variant, index) => indexes.includes(index)
+        ? {
+            ...variant,
+            [field]: value,
+            ...(existingColorVariant && field === "colorId" ? {
+              price: existingColorVariant.price,
+              canceledPrice: existingColorVariant.canceledPrice,
+            } : {}),
+          }
+        : variant);
+    });
+  };
+
+  const handleSizeTypeChange = (nextType) => {
+    setProductSizeType(nextType);
+    setVariants((current) => current.map((variant) => {
+      const selectedSize = sizes.find((size) => String(size.id) === String(variant.sizeId));
+      return selectedSize && classifySizeType(selectedSize.name) !== nextType
+        ? { ...variant, sizeId: "" }
+        : variant;
+    }));
+  };
+
+  const createColor = async (colorData) => {
+    try {
+      const { data } = await api.post("/api/admin/colors", colorData);
+      setColors((current) => current.some((color) => color.id === data.id) ? current : [...current, data]);
+      return data;
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to add color");
+      throw error;
+    }
+  };
+
+  const createSize = async (name) => {
+    try {
+      const { data } = await api.post("/api/admin/sizes", { name });
+      setSizes((current) => current.some((size) => size.id === data.id) ? current : [...current, data]);
+      return data;
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to add size");
+      throw error;
+    }
   };
 
   const hasDuplicate = () => {
@@ -300,6 +358,10 @@ const EditProduct = () => {
     }
     if (!formData.supplierCode) {
       toast.error("Please select a supplier.");
+      return;
+    }
+    if (variants.some((variant) => !variant.sizeId)) {
+      toast.error("Select a size for every color.");
       return;
     }
     if (variants.some((v) => !v.quantity || v.quantity < 1)) {
@@ -485,48 +547,28 @@ const EditProduct = () => {
 
         {/* Variants */}
         <div className="mt-8 border-t border-neutral-200 pt-6">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <label className="text-[11px] uppercase tracking-wider text-neutral-400 font-medium">Product Variants</label>
-            <button type="button" onClick={addVariant} className="text-xs bg-neutral-900 text-white px-4 py-1.5 hover:bg-neutral-800 transition-colors">+ Add Variant</button>
+            <div className="flex flex-wrap items-center gap-2">
+              <SizeTypeSelector value={productSizeType} onChange={handleSizeTypeChange} />
+              <button type="button" onClick={addColorGroup} className="text-xs bg-neutral-900 text-white px-4 py-1.5 hover:bg-neutral-800 transition-colors">+ Add Color</button>
+            </div>
           </div>
 
-          {variants.map((variant, index) => (
-            <div key={index} className="grid grid-cols-1 sm:grid-cols-6 gap-3 items-end mb-3 p-3 border border-neutral-100 bg-neutral-50">
-              <div className="sm:col-span-1">
-                <label className="text-[10px] text-neutral-400 block mb-1">Color</label>
-                <FilterDropdown
-                  compact
-                  value={variant.colorId === "" ? "" : String(variant.colorId)}
-                  onChange={(v) => updateVariant(index, "colorId", v)}
-                  options={colorOptions}
-                />
-              </div>
-              <div className="sm:col-span-1">
-                <label className="text-[10px] text-neutral-400 block mb-1">Size</label>
-                <FilterDropdown
-                  compact
-                  value={variant.sizeId === "" ? "" : String(variant.sizeId)}
-                  onChange={(v) => updateVariant(index, "sizeId", v)}
-                  options={sizeOptions}
-                />
-              </div>
-              <div className="sm:col-span-1">
-                <label className="text-[10px] text-neutral-400 block mb-1">Price (EGP)</label>
-                <input type="number" value={variant.price} onChange={(e) => updateVariant(index, "price", e.target.value)} placeholder="inherit" className="w-full border border-neutral-200 px-2 py-1.5 text-sm focus:outline-none focus:border-black" />
-              </div>
-              <div className="sm:col-span-1">
-                <label className="text-[10px] text-neutral-400 block mb-1">Old Price</label>
-                <input type="number" value={variant.canceledPrice} onChange={(e) => updateVariant(index, "canceledPrice", e.target.value)} placeholder="inherit" className="w-full border border-neutral-200 px-2 py-1.5 text-sm focus:outline-none focus:border-black" />
-              </div>
-              <div className="sm:col-span-1">
-                <label className="text-[10px] text-neutral-400 block mb-1">Qty *</label>
-                <input type="number" min="0" value={variant.quantity} onChange={(e) => updateVariant(index, "quantity", e.target.value)} required className="w-full border border-neutral-200 px-2 py-1.5 text-sm focus:outline-none focus:border-black" />
-              </div>
-              <div className="sm:col-span-1 flex justify-end">
-                <button type="button" onClick={() => removeVariant(index)} className="text-neutral-400 hover:text-red-500 text-xl leading-none" disabled={variants.length <= 1}>×</button>
-              </div>
-            </div>
-          ))}
+          <VariantColorGroups
+            variants={variants}
+            colors={colors}
+            sizes={sizes}
+            sizeType={productSizeType}
+            onColorChange={(indexes, value) => updateColorGroup(indexes, "colorId", value)}
+            onColorPriceChange={(indexes, field, value) => updateColorGroup(indexes, field, value)}
+            onSizeChange={updateVariant}
+            onAddSize={addSizeToColor}
+            onRemoveSize={removeVariant}
+            onRemoveColor={(indexes) => setVariants((current) => current.filter((_, index) => !indexes.includes(index)))}
+            onCreateColor={createColor}
+            onCreateSize={createSize}
+          />
         </div>
 
         {/* ========== IMAGES ========== */}

@@ -522,9 +522,43 @@ public class AdminController {
         List<Color> colors = colorRepository.findAll();
         return ResponseEntity.ok(colors);
     }
+
+    @PostMapping("/colors")
+    public ResponseEntity<?> createColor(@RequestBody Map<String, String> request) {
+        String name = request.getOrDefault("name", "").trim();
+        String hexCode = request.getOrDefault("hexCode", "").trim();
+        if (name.isEmpty() || !hexCode.matches("^#[0-9a-fA-F]{6}$")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Color name and valid hex code are required");
+        }
+
+        Color color = colorRepository.findByNameIgnoreCase(name).orElseGet(() -> {
+            Color created = new Color();
+            created.setName(name);
+            created.setHexCode(hexCode.toUpperCase());
+            return colorRepository.save(created);
+        });
+        return ResponseEntity.ok(color);
+    }
+
     @GetMapping("/sizes/all")
     public ResponseEntity<?> getAllSizes() {
         List<Size> sizes = sizeRepository.findAll();
         return ResponseEntity.ok(sizes);
+    }
+
+    @PostMapping("/sizes")
+    public ResponseEntity<?> createSize(@RequestBody Map<String, String> request) {
+        String name = request.getOrDefault("name", "").trim();
+        if (name.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Size name is required");
+        }
+
+        Size size = sizeRepository.findByNameIgnoreCase(name).orElseGet(() -> {
+            Size created = new Size();
+            created.setName(name);
+            created.setSortOrder((int) sizeRepository.count());
+            return sizeRepository.save(created);
+        });
+        return ResponseEntity.ok(size);
     }
 }
