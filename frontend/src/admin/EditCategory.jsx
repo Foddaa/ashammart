@@ -2,11 +2,20 @@ import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "@/api/axiosInstance";
 import { toast } from "@/utils/popupAlerts";
+import FilterDropdown from "@/components/shared/FilterDropdown";
+
+const GENDER_OPTIONS = [
+  { value: "MEN", label: "Men" },
+  { value: "WOMEN", label: "Women" },
+  { value: "UNISEX", label: "Both (Men and Women)" },
+  { value: "KIDS", label: "Kids" },
+];
 
 const EditCategory = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [name, setName] = useState("");
+  const [gender, setGender] = useState("UNISEX");
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -14,6 +23,7 @@ const EditCategory = () => {
       try {
         const res = await api.get(`/api/admin/category/byId?id=${id}`);
         setName(res.data.name);
+        setGender(res.data.gender || "UNISEX");
         setIsLoading(false);
       } catch (err) {
         toast.error("❌ Failed to load category");
@@ -34,7 +44,7 @@ const EditCategory = () => {
     }
 
     try {
-      await api.patch(`/api/admin/category/${id}/update`, { name });
+      await api.patch(`/api/admin/category/${id}/update`, { name, gender });
 
       toast.success("✅ Category updated successfully!");
       setTimeout(() => navigate("/admin/categories"), 1500);
@@ -91,6 +101,13 @@ const EditCategory = () => {
             required
             className="w-full border border-neutral-200 px-4 py-2.5 focus:outline-none focus:border-black bg-transparent text-sm placeholder:text-neutral-400"
           />
+        </div>
+
+        <div className="flex flex-col gap-1.5 mb-6">
+          <label className="text-[11px] uppercase tracking-wider text-neutral-400 font-medium">
+            Gender
+          </label>
+          <FilterDropdown value={gender} onChange={setGender} options={GENDER_OPTIONS} />
         </div>
 
         {/* Action Buttons */}

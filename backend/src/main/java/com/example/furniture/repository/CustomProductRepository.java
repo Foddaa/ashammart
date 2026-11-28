@@ -9,4 +9,6 @@ public interface CustomProductRepository {
     Page<Product> findAllOrderByAverageRating(Specification<Product> spec, Pageable pageable);
 
     Page<Product> findAllOrderByBestSelling(Specification<Product> spec, Pageable pageable);
+
+    Page<Product> findAllOrderByDiscount(Specification<Product> spec, Pageable pageable);
 }

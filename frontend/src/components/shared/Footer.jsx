@@ -68,8 +68,8 @@ const Footer = () => {
   ];
 
   const categories = [
-    { label: "Men's New Arrivals", path: "/shop?section=new-arrivals&gender=men" },
-    { label: "Women's New Arrivals", path: "/shop?section=new-arrivals&gender=women" },
+    { label: "Men's New Arrivals", path: "/shop?section=new-arrivals&gender=MEN" },
+    { label: "Women's New Arrivals", path: "/shop?section=new-arrivals&gender=WOMEN" },
     { label: "Best Sellers", path: "/shop?section=best-sellers" },
     { label: "Sale", path: "/shop?sale=true" },
     { label: "T-Shirts", path: "/shop?category=tshirts" },

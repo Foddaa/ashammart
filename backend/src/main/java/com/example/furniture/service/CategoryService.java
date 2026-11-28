@@ -28,8 +28,11 @@ public class CategoryService {
         Category category = categoryRepository.findById(id).orElse(null);
         if (category != null) {
             category.setName(updatedCategory.getName());
+            if (updatedCategory.getGender() != null) {
+                category.setGender(updatedCategory.getGender());
+            }
             categoryRepository.save(category);
-            return ResponseEntity.ok(updatedCategory);
+            return ResponseEntity.ok(category);
         } else {
             return ResponseEntity.notFound().build();
         }

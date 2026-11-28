@@ -16,6 +16,11 @@ import { useBuyNow } from '@/context/BuyNowContext';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
+const starSx = {
+  "& .MuiRating-iconFilled": { color: "#f5a623" },  // filled stars
+  "& .MuiRating-iconEmpty": { color: "#8c8c8c" },   // empty stars
+};
+
 const formatDate = (dateString) => {
   if (!dateString) return "";
   const date = new Date(dateString);
@@ -456,7 +461,7 @@ const handleAddToCart = () => {
                   readOnly
                   precision={0.5}
                   size="small"
-                  className="text-neutral-800"
+                  sx={starSx}
                 />
                 <span className="text-sm font-normal text-neutral-700">
                   {product.averageRating?.toFixed(1) || "0.0"}
@@ -668,6 +673,7 @@ const handleAddToCart = () => {
                         readOnly
                         precision={0.5}
                         size="small"
+                        sx={starSx}
                       />
                     </div>
                   </div>

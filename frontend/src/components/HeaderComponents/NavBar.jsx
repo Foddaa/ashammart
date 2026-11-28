@@ -41,6 +41,20 @@ export default function NavBar() {
           </NavLink>
 
           <NavLink
+            to="/shop?gender=MEN"
+            className={() => `centering mr-2 gap-2 ${inactiveClass}`}
+          >
+            Men
+          </NavLink>
+
+          <NavLink
+            to="/shop?gender=WOMEN"
+            className={() => `centering mr-2 gap-2 ${inactiveClass}`}
+          >
+            Women
+          </NavLink>
+
+          <NavLink
             to="/blog"
             className={({ isActive }) =>
               `centering mr-2 gap-2 ${isActive ? "isActiveStyle" : ""}`

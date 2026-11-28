@@ -2,9 +2,18 @@ import React, { useState } from "react";
 import api from "@/api/axiosInstance";
 import { toast } from "@/utils/popupAlerts";
 import { useNavigate } from "react-router-dom";
+import FilterDropdown from "@/components/shared/FilterDropdown";
+
+const GENDER_OPTIONS = [
+  { value: "MEN", label: "Men" },
+  { value: "WOMEN", label: "Women" },
+  { value: "UNISEX", label: "Both (Men and Women)" },
+  { value: "KIDS", label: "Kids" },
+];
 
 const AddCategory = () => {
   const [name, setName] = useState("");
+  const [gender, setGender] = useState("UNISEX");
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -16,10 +25,11 @@ const AddCategory = () => {
     }
 
     try {
-      await api.post("/api/admin/category/add", { name });
+      await api.post("/api/admin/category/add", { name, gender });
 
       toast.success("✅ Category added successfully!");
       setName("");
+      setGender("UNISEX");
     } catch (error) {
       if (error.response?.status === 401) {
         toast.error("⚠️ Session expired, please log in again");
@@ -72,6 +82,13 @@ const AddCategory = () => {
             required
             className="w-full border border-neutral-200 px-4 py-2.5 focus:outline-none focus:border-black bg-transparent text-sm placeholder:text-neutral-400"
           />
+        </div>
+
+        <div className="flex flex-col gap-1.5 mb-6">
+          <label className="text-[11px] uppercase tracking-wider text-neutral-400 font-medium">
+            Gender
+          </label>
+          <FilterDropdown value={gender} onChange={setGender} options={GENDER_OPTIONS} />
         </div>
 
         {/* Submit Button */}

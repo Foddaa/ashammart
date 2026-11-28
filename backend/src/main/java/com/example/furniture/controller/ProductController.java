@@ -123,12 +123,12 @@ public class ProductController {
             @RequestParam(required = false) Double minPrice,
             @RequestParam(required = false) Double maxPrice,
             @RequestParam(required = false) Double minRating,
+            @RequestParam(defaultValue = "false") boolean saleOnly,
             @RequestParam(defaultValue = "NEWEST") SortOption sort
     ) {
         return ResponseEntity.ok(productService.search(
                 page, limit, search, categoryIds, gender,
-                minPrice, maxPrice, minRating, sort
+                minPrice, maxPrice, minRating, saleOnly, sort
         ));
     }
 }
-

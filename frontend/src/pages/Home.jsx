@@ -5,6 +5,7 @@ import WrapperMargin from "@/constants/WrapperMargin";
 import React from "react";
 import MostRated from "@/components/HomeComponents/MostRated/MostRated";
 import NewArrivals from "@/components/HomeComponents/NewArrivals/NewArrivals";
+import BiggestDiscounts from "@/components/HomeComponents/BiggestDiscounts/BiggestDiscounts";
 
 export default function Home() {
   return (
@@ -31,6 +32,11 @@ export default function Home() {
         {/* Most Rated Section */}
         <div className="w-full text-left mt-12">
           <MostRated />
+        </div>
+
+        {/* Biggest Discounts Section */}
+        <div className="w-full text-left mt-12">
+          <BiggestDiscounts />
         </div>
       </WrapperMargin>
     </section>

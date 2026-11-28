@@ -6,6 +6,7 @@ import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import FilterDropdown from "@/components/shared/FilterDropdown";
 import { classifySizeType, SizeTypeSelector } from "@/components/shared/SizePicker";
 import VariantColorGroups from "@/components/shared/VariantColorGroups";
+import { categoryGenderError, categoryMatchesProductGender } from "@/utils/categoryGenderValidation";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -26,6 +27,12 @@ const colorOptionContent = (c) => (
 );
 
 const newColorGroupKey = () => `color-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const GENDER_OPTIONS = [
+  { value: "MEN", label: "Men" },
+  { value: "WOMEN", label: "Women" },
+  { value: "UNISEX", label: "Both (Men and Women)" },
+  { value: "KIDS", label: "Kids" },
+];
 
 const EditProduct = () => {
   const { id } = useParams();
@@ -45,6 +52,7 @@ const EditProduct = () => {
     price: "",
     canceledPrice: "",
     category: "",
+    gender: "UNISEX",
     supplierCode: "",
     freeDelivery: false,
     fastDelivery: false,
@@ -94,6 +102,7 @@ const EditProduct = () => {
           price: product.price || "",
           canceledPrice: product.canceledPrice || "",
           category: product.categoryId ? String(product.categoryId) : "",
+          gender: product.gender || "UNISEX",
           supplierCode: product.supplierCode || "",
           freeDelivery: product.freeDelivery || false,
           fastDelivery: product.fastDelivery || false,
@@ -356,6 +365,15 @@ const EditProduct = () => {
       toast.error("Please select a category.");
       return;
     }
+    const selectedCategory = categories.find((category) => String(category.id) === String(formData.category));
+    if (!selectedCategory) {
+      toast.error("Could not verify the selected category. Reload categories and try again.");
+      return;
+    }
+    if (!categoryMatchesProductGender(selectedCategory.gender, formData.gender)) {
+      toast.error(categoryGenderError(selectedCategory.gender, formData.gender));
+      return;
+    }
     if (!formData.supplierCode) {
       toast.error("Please select a supplier.");
       return;
@@ -384,6 +402,7 @@ const EditProduct = () => {
     data.append("price", formData.price);
     data.append("canceledPrice", formData.canceledPrice);
     data.append("categoryId", formData.category);
+    data.append("gender", formData.gender);
     data.append("supplierCode", formData.supplierCode);
     data.append("freeDelivery", formData.freeDelivery ? "true" : "false");
     data.append("fastDelivery", formData.fastDelivery ? "true" : "false");
@@ -503,13 +522,21 @@ const EditProduct = () => {
         </div>
 
         {/* Category & Supplier — now using FilterDropdown */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-6 mt-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-6 mt-6">
           <div className="flex flex-col gap-1.5">
             <label className="text-[11px] uppercase tracking-wider text-neutral-400 font-medium">Category <span className="text-neutral-400">*</span></label>
             <FilterDropdown
               value={formData.category}
               onChange={setField("category")}
               options={categoryOptions}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[11px] uppercase tracking-wider text-neutral-400 font-medium">Gender</label>
+            <FilterDropdown
+              value={formData.gender}
+              onChange={setField("gender")}
+              options={GENDER_OPTIONS}
             />
           </div>
           <div className="flex flex-col gap-1.5">

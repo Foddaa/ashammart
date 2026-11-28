@@ -1,5 +1,6 @@
 package com.example.furniture.controller;
 
+import com.example.furniture.ENUMS.Gender;
 import com.example.furniture.inputDTO.*;
 import com.example.furniture.model.*;
 import com.example.furniture.repository.*;
@@ -74,6 +75,7 @@ public class AdminController {
                                            @RequestParam("supplierCode") String supplierCode,
                                            @RequestParam("freeDelivery") boolean freeDelivery,
                                            @RequestParam("fastDelivery") boolean fastDelivery,
+                                           @RequestParam(value = "gender", required = false) Gender gender,
                                            @RequestParam(value = "images", required = false) MultipartFile[] newImages,
                                            @RequestParam(value = "deletedImages", required = false) String deletedImagesJson,
                                            @RequestParam(value = "variants", required = false) String variantsJson,
@@ -111,7 +113,7 @@ public class AdminController {
 
             ResponseEntity<?> response = productService.updateProductById(
                     id, name, code, description, price, canceledPrice, categoryId,
-                    supplierCode, freeDelivery, fastDelivery,
+                    supplierCode, freeDelivery, fastDelivery, gender,
                     newImages != null ? newImages : new MultipartFile[0],
                     deletedImages, variants, colorMappings, imageColorUpdates, imageOrder
             );
@@ -140,6 +142,7 @@ public class AdminController {
             @RequestParam String supplierCode,
             @RequestParam("freeDelivery") boolean freeDelivery,
             @RequestParam("fastDelivery") boolean fastDelivery,
+            @RequestParam(value = "gender", required = false) Gender gender,
             @RequestParam(value = "images", required = false) MultipartFile[] images,
             @RequestParam(value = "variants", required = false) String variantsJson,
             @RequestParam(value = "colorImages", required = false) String colorImagesJson) {
@@ -165,6 +168,9 @@ public class AdminController {
             product.setDescription(description);
             product.setFreeDelivery(freeDelivery);
             product.setFastDelivery(fastDelivery);
+            if (gender != null) {
+                product.setGender(gender);
+            }
             Category categoryEntity = categoryRepository.findById(category)
                     .orElse(null);
             if (categoryEntity == null) {

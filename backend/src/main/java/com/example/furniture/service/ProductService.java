@@ -189,7 +189,7 @@ public class ProductService {
     public ResponseEntity<?> updateProductById(Long id, String name, String code, String description,
                                                double price, double canceledPrice,
                                                Long categoryId, String supplierCode,
-                                               boolean freeDelivery, boolean fastDelivery,
+                                               boolean freeDelivery, boolean fastDelivery, Gender gender,
                                                MultipartFile[] newImages,
                                                List<Long> deletedImages,
                                                List<ProductVariantInputDTO> variantInputs,
@@ -212,6 +212,9 @@ public class ProductService {
             product.setSupplier(supplierRepository.findByCode(supplierCode));
             product.setFreeDelivery(freeDelivery);
             product.setFastDelivery(fastDelivery);
+            if (gender != null) {
+                product.setGender(gender);
+            }
 
             // --- Handle deleted images ---
             if (deletedImages != null && !deletedImages.isEmpty()) {
@@ -634,6 +637,7 @@ public class ProductService {
             Double minPrice,
             Double maxPrice,
             Double minRating,
+            boolean saleOnly,
             SortOption sortOption) {
 
         logger.info(
@@ -646,7 +650,8 @@ public class ProductService {
                 .and(ProductSpecifications.inCategories(categoryIds))
                 .and(ProductSpecifications.priceBetween(minPrice, maxPrice))
                 .and(ProductSpecifications.hasGender(gender))
-                .and(ProductSpecifications.minRating(minRating));
+                .and(ProductSpecifications.minRating(minRating))
+                .and(saleOnly ? ProductSpecifications.onSale() : null);
 
         Page<Long> idPage;
 
@@ -658,6 +663,11 @@ public class ProductService {
         } else if (sortOption == SortOption.BEST_SELLERS) {
             Pageable pageable = PageRequest.of(Math.max(page - 1, 0), limit);
             idPage = productRepository.findAllOrderByBestSelling(spec, pageable)
+                    .map(Product::getId);
+
+        } else if (sortOption == SortOption.BIGGEST_DISCOUNT) {
+            Pageable pageable = PageRequest.of(Math.max(page - 1, 0), limit);
+            idPage = productRepository.findAllOrderByDiscount(spec, pageable)
                     .map(Product::getId);
 
         } else {

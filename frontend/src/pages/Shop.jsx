@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Pagination from "@mui/material/Pagination";
 import ProductCard from "@/components/shared/ProductCard";
 import FilterDropdown, { RatingLabel } from "@/components/shared/FilterDropdown";
@@ -12,6 +12,7 @@ const SECTION_TO_SORT = {
   "new-arrivals": "NEWEST",
   "most-rated": "MOST_RATED",
   "best-sellers": "BEST_SELLERS",
+  sale: "BIGGEST_DISCOUNT",
 };
 
 const SORT_OPTIONS = [
@@ -20,6 +21,7 @@ const SORT_OPTIONS = [
   { value: "PRICE_DESC", label: "Price: High to Low" },
   { value: "MOST_RATED", label: "Top Rated" },
   { value: "BEST_SELLERS", label: "Best Sellers" },
+  { value: "BIGGEST_DISCOUNT", label: "Biggest Discounts" },
 ];
 
 const GENDER_OPTIONS = [
@@ -42,15 +44,20 @@ const INPUT_CLASS =
   "w-full border border-neutral-200 px-4 py-2.5 focus:outline-none focus:border-black bg-transparent text-sm placeholder:text-neutral-400";
 
 export default function Shop() {
+  const navigate = useNavigate();
   const { categoryId } = useParams();
   const [searchParams] = useSearchParams();
   const isFastDeliveryRoute = categoryId === "fast-delivery";
+  const scopedGender = (searchParams.get("gender") || "").toUpperCase();
   const searchTerm = (searchParams.get("search") || "").toLowerCase();
   const section = searchParams.get("section") || null;
 
   const { selectedCategories, setSelectedCategories } = useCategorySidebar();
 
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(false);
+  const [categoryError, setCategoryError] = useState("");
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -60,30 +67,51 @@ export default function Shop() {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [minRating, setMinRating] = useState("");
-  const [gender, setGender] = useState(searchParams.get("gender") || "");
+  const [gender, setGender] = useState(scopedGender);
+  const isGenderCategoryLanding =
+    !categoryId &&
+    !section &&
+    !searchTerm &&
+    (scopedGender === "MEN" || scopedGender === "WOMEN");
 
   // Default: filters are collapsed on page load
   const [showFilters, setShowFilters] = useState(false);
 
   // Keep gender in sync with the URL (e.g. nav links "Men" / "Women")
   useEffect(() => {
-    setGender(searchParams.get("gender") || "");
-  }, [searchParams]);
+    setGender(scopedGender);
+  }, [scopedGender]);
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      setCategoriesLoading(true);
+      setCategoryError("");
+      try {
+        const response = await fetch(`${BASE_URL}/api/category/all`, {
+          headers: { Accept: "application/json" },
+        });
+        if (!response.ok) throw new Error("Failed to load categories");
+        const data = await response.json();
+        setCategories(Array.isArray(data) ? data : []);
+      } catch (err) {
+        setCategories([]);
+        setCategoryError(err.message || "Failed to load categories");
+      } finally {
+        setCategoriesLoading(false);
+      }
+    };
+
+    fetchCategories();
+  }, []);
 
   useEffect(() => {
     setSort(SECTION_TO_SORT[section] || "NEWEST");
     setCurrentPage(1);
-  }, [section]);
+  }, [section, scopedGender]);
 
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm, categoryId, selectedCategories, minPrice, maxPrice, minRating, gender, sort]);
-
-  useEffect(() => {
-    if ((section || searchTerm) && selectedCategories.length > 0) {
-      setSelectedCategories([]);
-    }
-  }, [section, searchTerm, selectedCategories, setSelectedCategories]);
 
   useEffect(() => {
     return () => setSelectedCategories([]);
@@ -91,6 +119,7 @@ export default function Shop() {
 
   useEffect(() => {
     const fetchProducts = async () => {
+      if (isGenderCategoryLanding) return;
       setLoading(true);
       setError("");
 
@@ -103,14 +132,22 @@ export default function Shop() {
 
         if (searchTerm) params.set("search", searchTerm);
 
-        if (!isFastDeliveryRoute && selectedCategories.length > 0) {
-          params.set("categoryIds", selectedCategories.join(","));
+        if (!isFastDeliveryRoute) {
+          const routeCategoryIds =
+            selectedCategories.length === 0 && /^\d+$/.test(categoryId || "")
+              ? [categoryId]
+              : [];
+          const categoryIds = [...new Set([...routeCategoryIds, ...selectedCategories])];
+          if (categoryIds.length > 0) params.set("categoryIds", categoryIds.join(","));
         }
 
         if (minPrice !== "") params.set("minPrice", minPrice);
         if (maxPrice !== "") params.set("maxPrice", maxPrice);
         if (minRating !== "") params.set("minRating", minRating);
         if (gender !== "") params.set("gender", gender);
+        if (section === "sale" || searchParams.get("sale") === "true") {
+          params.set("saleOnly", "true");
+        }
         if (isFastDeliveryRoute) params.set("fastDelivery", "true");
 
         const res = await fetch(
@@ -154,15 +191,108 @@ export default function Shop() {
     maxPrice,
     minRating,
     gender,
+    section,
+    searchParams,
     isFastDeliveryRoute,
+    isGenderCategoryLanding,
   ]);
 
   const clearFilters = () => {
     setMinPrice("");
     setMaxPrice("");
     setMinRating("");
-    setGender("");
+    setGender(scopedGender === "MEN" || scopedGender === "WOMEN" ? scopedGender : "");
+    setSelectedCategories([]);
   };
+
+  const scopedCategories = categories.filter((category) => {
+    const categoryGender = (category.gender || "UNISEX").toUpperCase();
+    return !gender || categoryGender === gender || categoryGender === "UNISEX";
+  });
+  const selectedCategory =
+    selectedCategories.length > 0
+      ? String(selectedCategories[0])
+      : /^\d+$/.test(categoryId || "")
+        ? categoryId
+        : "";
+  const categoryOptions = [
+    { value: "", label: "All categories" },
+    ...scopedCategories.map((category) => ({
+      value: String(category.id),
+      label: category.name,
+    })),
+  ];
+
+  const handleCategoryFilterChange = (value) => {
+    if (value) {
+      setSelectedCategories([Number(value)]);
+      return;
+    }
+
+    setSelectedCategories([]);
+    if (/^\d+$/.test(categoryId || "")) {
+      const query = searchParams.toString();
+      navigate({ pathname: "/shop", search: query ? `?${query}` : "" });
+    }
+  };
+
+  const handleGenderFilterChange = (value) => {
+    setGender(value);
+    setSelectedCategories([]);
+    if (categoryId && /^\d+$/.test(categoryId)) {
+      navigate(value ? `/shop?gender=${value}` : "/shop");
+    }
+  };
+
+  if (isGenderCategoryLanding) {
+    const visibleCategories = categories.filter((category) => {
+      const categoryGender = (category.gender || "UNISEX").toUpperCase();
+      return categoryGender === scopedGender || categoryGender === "UNISEX";
+    });
+
+    return (
+      <section className="container mx-auto px-4 py-10" dir="ltr">
+        <div className="mb-8 border-b border-neutral-200 pb-5">
+          <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-400">
+            Browse by gender
+          </p>
+          <h1 className="mt-2 text-3xl font-light text-neutral-900">
+            {scopedGender === "MEN" ? "Men's Categories" : "Women's Categories"}
+          </h1>
+        </div>
+
+        {categoryError ? (
+          <p className="py-10 text-center text-red-500">{categoryError}</p>
+        ) : categoriesLoading ? (
+          <p className="py-10 text-center text-neutral-500">Loading categories...</p>
+        ) : visibleCategories.length === 0 ? (
+          <p className="py-10 text-center text-neutral-500">
+            No categories are available for this section yet.
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {visibleCategories.map((category) => (
+              <button
+                key={category.id}
+                type="button"
+                onClick={() =>
+                  navigate(`/shop/${category.id}?gender=${scopedGender}`)
+                }
+                className="min-h-28 border border-neutral-200 bg-white p-5 text-left transition hover:border-neutral-900 hover:shadow-sm"
+              >
+                <span className="text-lg font-medium text-neutral-900">
+                  {category.name}
+                </span>
+                <span className="mt-3 block text-xs uppercase tracking-wider text-neutral-400">
+                  Shop {scopedGender === "MEN" ? "Men" : "Women"}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <div className="container mx-auto px-4 py-6" dir="ltr">
@@ -209,8 +339,8 @@ export default function Shop() {
           >
             <div className="pb-6 mb-8 border-b border-neutral-200">
               {/* Desktop: grid layout (2+2+2+2+2+2 = 12) */}
-              <div className="hidden md:grid md:grid-cols-12 gap-4 items-end">
-                <div className="col-span-2">
+              <div className="hidden md:grid md:grid-cols-2 xl:grid-cols-7 gap-4 items-end">
+                <div>
                   <label className={LABEL_CLASS}>Min Price</label>
                   <input
                     type="number"
@@ -220,7 +350,7 @@ export default function Shop() {
                     className={INPUT_CLASS}
                   />
                 </div>
-                <div className="col-span-2">
+                <div>
                   <label className={LABEL_CLASS}>Max Price</label>
                   <input
                     type="number"
@@ -230,7 +360,7 @@ export default function Shop() {
                     className={INPUT_CLASS}
                   />
                 </div>
-                <div className="col-span-2">
+                <div>
                   <label className={LABEL_CLASS}>Rating</label>
                   <FilterDropdown
                     value={minRating}
@@ -238,15 +368,23 @@ export default function Shop() {
                     options={RATING_OPTIONS}
                   />
                 </div>
-                <div className="col-span-2">
+                <div>
                   <label className={LABEL_CLASS}>Gender</label>
                   <FilterDropdown
                     value={gender}
-                    onChange={setGender}
+                    onChange={handleGenderFilterChange}
                     options={GENDER_OPTIONS}
                   />
                 </div>
-                <div className="col-span-2">
+                <div>
+                  <label className={LABEL_CLASS}>Category</label>
+                  <FilterDropdown
+                    value={selectedCategory}
+                    onChange={handleCategoryFilterChange}
+                    options={categoryOptions}
+                  />
+                </div>
+                <div>
                   <label className={LABEL_CLASS}>Sort by</label>
                   <FilterDropdown
                     value={sort}
@@ -254,7 +392,7 @@ export default function Shop() {
                     options={SORT_OPTIONS}
                   />
                 </div>
-                <div className="col-span-2 flex items-end justify-end">
+                <div className="flex items-end justify-end">
                   <button
                     onClick={clearFilters}
                     className="text-sm text-neutral-400 hover:text-black transition-colors tracking-wide font-light underline-offset-2 hover:underline pb-2.5"
@@ -302,8 +440,16 @@ export default function Shop() {
                     <label className={LABEL_CLASS}>Gender</label>
                     <FilterDropdown
                       value={gender}
-                      onChange={setGender}
+                      onChange={handleGenderFilterChange}
                       options={GENDER_OPTIONS}
+                    />
+                  </div>
+                  <div>
+                    <label className={LABEL_CLASS}>Category</label>
+                    <FilterDropdown
+                      value={selectedCategory}
+                      onChange={handleCategoryFilterChange}
+                      options={categoryOptions}
                     />
                   </div>
                 </div>

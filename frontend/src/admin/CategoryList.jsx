@@ -122,6 +122,7 @@ const CategoryList = () => {
               <tr>
                 <th className="px-6 py-3 text-left text-[10px] uppercase tracking-wider text-neutral-400 font-medium">ID</th>
                 <th className="px-6 py-3 text-left text-[10px] uppercase tracking-wider text-neutral-400 font-medium">Category Name</th>
+                <th className="px-6 py-3 text-left text-[10px] uppercase tracking-wider text-neutral-400 font-medium">Gender</th>
                 <th className="px-6 py-3 text-center text-[10px] uppercase tracking-wider text-neutral-400 font-medium">Actions</th>
               </tr>
             </thead>
@@ -134,6 +135,14 @@ const CategoryList = () => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-left text-sm font-medium text-neutral-900">
                       {cat.name}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-neutral-600">
+                      {{
+                        MEN: "Men",
+                        WOMEN: "Women",
+                        UNISEX: "Both",
+                        KIDS: "Kids",
+                      }[cat.gender] || "Both"}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm flex items-center justify-start gap-3">
                       
@@ -167,7 +176,7 @@ const CategoryList = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="3" className="px-6 py-16 text-center text-neutral-400">
+                  <td colSpan="4" className="px-6 py-16 text-center text-neutral-400">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <span className="text-5xl font-light tracking-widest">✦</span>
                       <p className="text-lg font-light tracking-wide">No categories found</p>

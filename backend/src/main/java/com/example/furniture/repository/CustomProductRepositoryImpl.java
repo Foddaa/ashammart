@@ -111,4 +111,38 @@ public class CustomProductRepositoryImpl implements CustomProductRepository {
 
         return new PageImpl<>(content, pageable, total);
     }
+
+    @Override
+    public Page<Product> findAllOrderByDiscount(Specification<Product> spec, Pageable pageable) {
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+
+        CriteriaQuery<Product> query = cb.createQuery(Product.class);
+        Root<Product> root = query.from(Product.class);
+        if (spec != null) {
+            Predicate predicate = spec.toPredicate(root, query, cb);
+            if (predicate != null) query.where(predicate);
+        }
+
+        Expression<Number> discount = cb.quot(
+                cb.diff(root.<Double>get("canceledPrice"), root.<Double>get("price")),
+                root.<Double>get("canceledPrice")
+        );
+        query.select(root).orderBy(cb.desc(discount), cb.desc(root.get("id")));
+
+        List<Product> content = entityManager.createQuery(query)
+                .setFirstResult((int) pageable.getOffset())
+                .setMaxResults(pageable.getPageSize())
+                .getResultList();
+
+        CriteriaQuery<Long> countQuery = cb.createQuery(Long.class);
+        Root<Product> countRoot = countQuery.from(Product.class);
+        if (spec != null) {
+            Predicate predicate = spec.toPredicate(countRoot, countQuery, cb);
+            if (predicate != null) countQuery.where(predicate);
+        }
+        countQuery.select(cb.countDistinct(countRoot));
+
+        long total = entityManager.createQuery(countQuery).getSingleResult();
+        return new PageImpl<>(content, pageable, total);
+    }
 }

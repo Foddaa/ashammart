@@ -33,6 +33,13 @@ public class ProductSpecifications {
         };
     }
 
+    public static Specification<Product> onSale() {
+        return (root, query, cb) -> cb.and(
+                cb.greaterThan(root.<Double>get("canceledPrice"), 0.0),
+                cb.greaterThan(root.<Double>get("canceledPrice"), root.<Double>get("price"))
+        );
+    }
+
     // Fix: use a subquery to compute average rating
     public static Specification<Product> minRating(Double min) {
         return (root, query, cb) -> {

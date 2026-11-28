@@ -4,6 +4,7 @@ import SearchOverlay from './SearchOverlay';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { UserContext } from "@/context/AuthContext";
 import { getCartItemCount } from "@/components/shared/cartService";
+import BaqiLogo from "@/components/shared/BaqiLogo";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -83,13 +84,9 @@ export default function HeaderSection() {
       <header className="w-full bg-white border-b border-black/10 text-black sticky top-0 z-50">
         <div className="container mx-auto px-4 md:px-6 flex items-center justify-between h-[80px]">
           {/* Logo */}
-          <Link to="/" className="flex items-center shrink-0">
-            <img
-              src={logoUrl || "/dodo-logo.png"}
-              alt="Logo"
-              className="h-6 md:h-8 w-auto object-contain"
-            />
-          </Link>
+            <Link to="/" className="flex items-center shrink-0" aria-label="Baqi home">
+              <BaqiLogo className="h-7 md:h-8 w-auto" />
+            </Link>
 
           {/* Logout button */}
           <button
@@ -134,12 +131,8 @@ export default function HeaderSection() {
           </button>
 
           {/* Logo — cropped tight to the wordmark */}
-          <Link to="/" className="flex items-center shrink-0">
-            <img
-              src={logoUrl || "/dodo-logo.png"}
-              alt="DODO"
-              className="h-6 xs:h-7 sm:h-8 md:h-9 lg:h-10 xl:h-11 w-auto object-contain"
-            />
+          <Link to="/" className="flex items-center shrink-0" aria-label="Baqi home">
+            <BaqiLogo className="h-7 sm:h-8 md:h-9 lg:h-10 w-auto" />
           </Link>
         </div>
 
